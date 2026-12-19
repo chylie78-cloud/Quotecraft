@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuoteCraft — Quotes & Invoices for Solo Operators</title>
+<style>
+:root{
+  --fg:#0f172a; --muted:#64748b; --accent:#2563eb; --accent-2:#1d4ed8;
+  --bg:#f1f5f9; --card:#ffffff; --border:#e2e8f0; --green:#16a34a; --red:#dc2626; --amber:#d97706;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);font-size:15px}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.sidebar{background:#0f172a;color:#cbd5e1;padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.logo{font-weight:800;font-size:19px;color:#fff;letter-spacing:-.3px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.logo span{background:var(--accent);border-radius:6px;padding:2px 7px;font-size:13px;color:#fff}
+.nav-btn{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;color:#cbd5e1;border:none;background:transparent;font-size:14px;text-align:left;width:100%}
+.nav-btn:hover{background:#1e293b}
+.nav-btn.active{background:var(--accent);color:#fff}
+main{padding:26px 30px;max-width:1100px;width:100%}
+h1{font-size:22px;margin-bottom:4px}
+.sub{color:var(--muted);margin-bottom:20px}
+.panel{display:none}
+.panel.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.stat .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.stat .value{font-size:24px;font-weight:800;margin-top:6px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--border);font-size:14px;white-space:nowrap}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+.badge{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.badge.draft{background:#f1f5f9;color:#475569}
+.badge.sent{background:#dbeafe;color:var(--accent-2)}
+.badge.won{background:#dcfce7;color:#15803d}
+.badge.lost{background:#fee2e2;color:#b91c1c}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--accent-2)}
+.btn.ghost{background:#fff;color:var(--fg);border:1px solid var(--border)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn.danger{background:var(--red)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input,select,textarea{border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:14px;background:#fff;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--accent)}
+label{font-size:13px;font-weight:600;color:#334155;display:block;margin-bottom:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.item-row{display:grid;grid-template-columns:1fr 90px 110px 110px 40px;gap:8px;margin-bottom:8px;align-items:center}
+.totals{margin-left:auto;width:280px;font-size:14px}
+.totals div{display:flex;justify-content:space-between;padding:5px 0}
+.totals .grand{font-size:18px;font-weight:800;border-top:2px solid var(--fg);margin-top:6px;padding-top:9px}
+.actions{margin-top:16px}
+.back{color:var(--accent);cursor:pointer;font-size:14px;margin-bottom:14px;display:inline-block}
+/* print view */
+#printDoc{display:none}
+#printArea{font-family:Georgia,'Times New Roman',serif;color:#111;padding:40px;max-width:820px;margin:0 auto}
+.doc-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #111;padding-bottom:18px;margin-bottom:24px}
+.doc-head h2{font-size:26px;letter-spacing:-.5px}
+.doc-head .tag{font-size:13px;color:#555;text-transform:uppercase;letter-spacing:2px}
+.doc-meta{font-size:14px;line-height:1.7;color:#333}
+.doc-meta b{color:#111}
+table.doc{margin:18px 0}
+table.doc td,table.doc th{border:none;border-bottom:1px solid #ddd;padding:10px 6px}
+table.doc th{border-bottom:2px solid #111;color:#111}
+.doc-totals{margin-left:auto;width:300px;font-size:14px}
+.doc-totals div{display:flex;justify-content:space-between;padding:5px 0}
+.doc-totals .grand{font-size:17px;font-weight:700;border-top:2px solid #111;margin-top:6px;padding-top:8px}
+.doc-notes{margin-top:26px;font-size:13.5px;color:#333;border-top:1px solid #ddd;padding-top:14px;line-height:1.6}
+@media print{
+  .app{display:none}
+  body{background:#fff}
+  #printDoc{display:block}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar">
+    <div class="logo"><span>QC</span> QuoteCraft</div>
+    <button class="nav-btn active" data-panel="dash">Dashboard</button>
+    <button class="nav-btn" data-panel="quotes">Quotes</button>
+    <button class="nav-btn" data-panel="clients">Clients</button>
+    <button class="nav-btn" data-panel="settings">My Business</button>
+    <button class="nav-btn" onclick="UI.upgrade()" style="color:#fbbf24;font-weight:700">Upgrade to Pro →</button>
+    <div style="margin-top:auto;font-size:11px;color:#475569">QuoteCraft MVP v1.0<br>Data saved in this browser</div>
+  </nav>
+  <main>
+    <!-- DASHBOARD -->
+    <section id="p-dash" class="panel active">
+      <h1>Dashboard</h1>
+      <div class="sub">Your pipeline at a glance</div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+          <b>Recent quotes</b>
+          <button class="btn sm" onclick="UI.newQuote()">+ New Quote</button>
+        </div>
+        <table><thead><tr><th>#</th><th>Client</th><th>Total</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody id="dashRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- QUOTES LIST -->
+    <section id="p-quotes" class="panel">
+      <h1>Quotes</h1>
+      <div class="sub">Create, track, and turn quotes into invoices</div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px"><button class="btn" onclick="UI.newQuote()">+ New Quote</button></div>
+        <table><thead><tr><th>#</th><th>Client</th><th>Total</th><th>Status</th><th>Sent</th><th style="width:280px"></th></tr></thead>
+        <tbody id="quoteRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- QUOTE EDITOR -->
+    <section id="p-edit" class="panel">
+      <span class="back" onclick="UI.show('quotes')">← Back to quotes</span>
+      <h1 id="editTitle">New Quote</h1>
+      <div class="sub">Fill it in, hit Preview, print or save as PDF</div>
+      <div class="card">
+        <div class="grid3">
+          <div><label>Client</label><select id="q_client"></select></div>
+          <div><label>Date</label><input type="date" id="q_date"></div>
+          <div><label>Status</label>
+            <select id="q_status"><option>draft</option><option>sent</option><option>won</option><option>lost</option></select></div>
+        </div>
+        <div style="margin-top:18px"><label>Line items</label><div id="items"></div>
+          <button class="btn ghost sm" onclick="Items.addRow()">+ Add item</button></div>
+        <div class="grid3" style="margin-top:16px">
+          <div><label>Tax rate (%)</label><input type="number" id="q_tax" step="0.01" value="0" oninput="Items.render()"></div>
+          <div><label>Discount ($)</label><input type="number" id="q_disc" step="0.01" value="0" oninput="Items.render()"></div>
+          <div><label>Deposit requested (%)</label><input type="number" id="q_dep" step="1" value="30" oninput="Items.render()"></div>
+        </div>
+        <div class="totals" id="totals"></div>
+        <div style="margin-top:14px"><label>Notes (shows on the quote)</label>
+          <textarea id="q_notes" rows="2" placeholder="e.g. Valid for 30 days. Deposit due at scheduling."></textarea></div>
+        <div class="actions row">
+          <button class="btn" onclick="UI.preview()">👁 Preview &amp; PDF</button>
+          <button class="btn ghost" onclick="UI.saveQuote(true)">💾 Save</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENTS -->
+    <section id="p-clients" class="panel">
+      <h1>Clients</h1>
+      <div class="sub">Your customer list</div>
+      <div class="card">
+        <div class="row" style="margin-bottom:12px"><button class="btn" onclick="UI.newClient()">+ New Client</button></div>
+        <table><thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Address</th><th></th></tr></thead>
+        <tbody id="clientRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="p-settings" class="panel">
+      <h1>My Business</h1>
+      <div class="sub">This info appears at the top of every quote and invoice</div>
+      <div class="card">
+        <div class="grid2">
+          <div><label>Business name</label><input id="s_name" style="width:100%"></div>
+          <div><label>Your name</label><input id="s_owner" style="width:100%"></div>
+          <div><label>Phone</label><input id="s_phone" style="width:100%"></div>
+          <div><label>Email</label><input id="s_email" style="width:100%"></div>
+        </div>
+        <div style="margin-top:12px"><label>Payment info / footer note</label>
+          <input id="s_pay" style="width:100%" placeholder="e.g. Venmo @yourname, check, or cash"></div>
+        <div class="actions"><button class="btn" onclick="UI.saveSettings()">💾 Save</button></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- PRINT DOCUMENT -->
+<div id="printDoc"><div id="printArea"></div></div>
+
+<script>
+const LS = {
+  load(){ try{ return JSON.parse(localStorage.qc_data||'{}') }catch(e){ return {} } },
+  save(d){ localStorage.qc_data = JSON.stringify(d) }
+};
+// ---- OWNER CONFIG: paste your Stripe Payment Link after checkout setup (README step 2) ----
+const CONFIG = { paymentLink: "", pricePerMonth: 12, freeQuoteLimit: 3 };
+// Honor the post-payment return URL: yourapp.com/?upgraded=1 unlocks Pro
+(()=>{ const p=new URLSearchParams(location.search); if(p.get('upgraded')==='1'){ localStorage.qc_paid='1'; } })();
+const isPaid = () => localStorage.qc_paid === '1';
+const freeLimitReached = () => !isPaid() && DB.quotes.length - 3 >= CONFIG.freeQuoteLimit;
+
+let DB = LS.load();
+if(!DB.init){
+  DB = {init:1, seq:1042,
+    settings:{name:"Reed's Home Services",owner:"Charles Reed",phone:"(970) 555-0134",email:"you@example.com",pay:"Venmo, check, or cash"},
+    clients:[
+      {id:1,name:"Maria Alvarez",phone:"(970) 555-2198",email:"malvarez@example.com",addr:"112 E Riverview Ave, Fort Morgan, CO"},
+      {id:2,name:"Tom Whitfield",phone:"(970) 555-7731",email:"twhit@example.com",addr:"827 Grant St, Fort Morgan, CO"},
+      {id:3,name:"Brush Schools Maintenance",phone:"(970) 555-4402",email:"facilities@example.org",addr:"400 Ram Ave, Brush, CO"}
+    ],
+    quotes:[
+      {id:1041,client:1,date:"2026-12-08",status:"won",tax:7.5,disc:0,dep:30,
+       notes:"Valid for 30 days. Deposit due at scheduling.",
+       items:[{d:"Weekly lawn mowing (monthly)",q:1,p:160}]},
+      {id:1042,client:2,date:"2026-12-17",status:"sent",tax:7.5,disc:25,dep:50,
+       notes:"Valid for 30 days. Half due at scheduling.",
+       items:[{d:"Gutter cleaning, two-story",q:1,p:180},{d:"Downspout flush",q:3,p:15}]},
+      {id:1040,client:3,date:"2026-11-30",status:"lost",tax:0,disc:0,dep:30,
+       notes:"",items:[{d:"Snow removal, per event",q:6,p:75}]}
+    ]};
+  LS.save(DB);
+}
+
+function fmt(n){ return "$"+ (Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) }
+function clientById(id){ return DB.clients.find(c=>c.id===id)||{name:"—"} }
+
+const Items = {
+  addRow(item){
+    const div=document.createElement('div');div.className='item-row';
+    div.innerHTML=`<input placeholder="Description" value="${(item&&item.d)||''}" oninput="Items.render()">
+      <input type="number" placeholder="Qty" value="${(item&&item.q)||1}" oninput="Items.render()">
+      <input type="number" placeholder="Price" value="${(item&&item.p)||0}" oninput="Items.render()">
+      <span class="lineTotal"></span>
+      <button class="btn danger sm" onclick="this.parentElement.remove();Items.render()">✕</button>`;
+    document.getElementById('items').appendChild(div); Items.render();
+  },
+  read(){ return [...document.querySelectorAll('#items .item-row')].map(r=>{
+    const [d,q,p]=r.querySelectorAll('input'); return {d:d.value,q:+q.value||0,p:+p.value||0};})},
+  calc(){ const it=this.read();
+    let sub=it.reduce((s,i)=>s+i.q*i.p,0);
+    const disc=+document.getElementById('q_disc').value||0;
+    const taxable=Math.max(0,sub-disc);
+    const tax=taxable*(+document.getElementById('q_tax').value||0)/100;
+    const total=taxable+tax;
+    return {it,sub,disc,tax,total,dep:total*(+document.getElementById('q_dep').value||0)/100};}
+  ,
+  render(){
+    const c=this.calc();
+    document.querySelectorAll('#items .item-row').forEach((r,i)=>{r.querySelector('.lineTotal').textContent=fmt(c.it[i].q*c.it[i].p)});
+    document.getElementById('totals').innerHTML=`
+      <div><span>Subtotal</span><b>${fmt(c.sub)}</b></div>
+      ${c.disc?`<div><span>Discount</span><b>−${fmt(c.disc)}</b></div>`:""}
+      ${c.tax?`<div><span>Tax</span><b>${fmt(c.tax)}</b></div>`:""}
+      <div class="grand"><span>Total</span><span>${fmt(c.total)}</span></div>
+      <div><span>Deposit due (${document.getElementById('q_dep').value||0}%)</span><b>${fmt(c.dep)}</b></div>`;
+  }
+};
+
+const UI = {
+  show(p){
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+    document.getElementById('p-'+p).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.panel===p));
+    if(p==='dash')this.renderDash(); if(p==='quotes')this.renderQuotes(); if(p==='clients')this.renderClients();
+    if(p==='settings'){const s=DB.settings;['name','owner','phone','email','pay'].forEach(k=>document.getElementById('s_'+k).value=s[k]||"")}
+  },
+  badge(s){return `<span class="badge ${s}">${s}</span>`},
+  renderDash(){
+    const won=DB.quotes.filter(q=>q.status==='won'), sent=DB.quotes.filter(q=>q.status==='sent');
+    const wonRev=won.reduce((s,q)=>{let t=q.items.reduce((a,i)=>a+i.q*i.p,0);const tx=t*(q.tax||0)/100;return s+t-(q.disc||0)+tx},0);
+    const pipe=sent.reduce((s,q)=>{let t=q.items.reduce((a,i)=>a+i.q*i.p,0);const tx=t*(q.tax||0)/100;return s+t-(q.disc||0)+tx},0);
+    document.getElementById('stats').innerHTML=`
+      <div class="stat"><div class="label">Won revenue</div><div class="value" style="color:var(--green)">${fmt(wonRev)}</div></div>
+      <div class="stat"><div class="label">Open pipeline</div><div class="value" style="color:var(--accent)">${fmt(pipe)}</div></div>
+      <div class="stat"><div class="label">Quotes</div><div class="value">${DB.quotes.length}</div></div>
+      <div class="stat"><div class="label">Clients</div><div class="value">${DB.clients.length}</div></div>
+      <div class="stat"><div class="label">Win rate</div><div class="value">${won.length?Math.round(100*won.length/(won.length+DB.quotes.filter(q=>q.status==='lost').length||1)):0}%</div></div>`;
+    document.getElementById('dashRows').innerHTML=[...DB.quotes].sort((a,b)=>b.id-a.id).slice(0,5).map(q=>
+      `<tr><td>#${q.id}</td><td>${clientById(q.client).name}</td><td>${fmt(this.total(q))}</td><td>${this.badge(q.status)}</td><td>${q.date}</td></tr>`).join("");
+  },
+  total(q){let t=q.items.reduce((a,i)=>a+i.q*i.p,0);t-=(q.disc||0);t+=t*(q.tax||0)/100;return t},
+  renderQuotes(){
+    document.getElementById('quoteRows').innerHTML=[...DB.quotes].sort((a,b)=>b.id-a.id).map(q=>
+      `<tr><td><b>#${q.id}</b></td><td>${clientById(q.client).name}</td><td>${fmt(this.total(q))}</td>
+       <td>${this.badge(q.status)}</td><td>${q.date}</td>
+       <td><button class="btn ghost sm" onclick="UI.editQuote(${q.id})">Edit</button>
+       <button class="btn ghost sm" onclick="UI.printQuote(${q.id})">PDF</button>
+       <select onchange="UI.setStatus(${q.id},this.value)" style="padding:4px 6px;font-size:12px">
+       ${['draft','sent','won','lost'].map(s=>`<option ${q.status===s?'selected':''}>${s}</option>`).join("")}</select>
+       <button class="btn danger sm" onclick="UI.delQuote(${q.id})">✕</button></td></tr>`).join("");
+  },
+  setStatus(id,st){DB.quotes.find(q=>q.id===id).status=st;LS.save(DB);this.renderQuotes()},
+  delQuote(id){if(!confirm("Delete quote #"+id+"?"))return;DB.quotes=DB.quotes.filter(q=>q.id!==id);LS.save(DB);this.renderQuotes()},
+  upgrade(){
+    if(isPaid()){ alert("You're on Pro. Thanks for supporting QuoteCraft!"); return; }
+    if(!CONFIG.paymentLink){ alert("Pro: unlimited quotes & pipeline for $" + CONFIG.pricePerMonth + "/mo."); return; }
+    if(confirm("Upgrade to Pro for $" + CONFIG.pricePerMonth + "/mo?\nYou'll complete payment on Stripe's secure page, then return here unlocked.")) location.href = CONFIG.paymentLink;
+  },
+  newQuote(){
+    if(freeLimitReached()){ this.upgrade(); return; }
+    this.editing=null;document.getElementById('editTitle').textContent="New Quote";
+    document.getElementById('q_client').innerHTML=DB.clients.map(c=>`<option value="${c.id}">${c.name}</option>`).join("");
+    document.getElementById('q_date').value=new Date().toISOString().slice(0,10);
+    document.getElementById('q_status').value='draft';
+    document.getElementById('q_tax').value=0;document.getElementById('q_disc').value=0;document.getElementById('q_dep').value=30;
+    document.getElementById('q_notes').value="";
+    document.getElementById('items').innerHTML="";Items.addRow({d:"",q:1,p:0});
+    this.show('edit');},
+  editQuote(id){const q=DB.quotes.find(x=>x.id===id);this.editing=id;
+    document.getElementById('editTitle').textContent="Quote #"+id;
+    document.getElementById('q_client').innerHTML=DB.clients.map(c=>`<option value="${c.id}" ${c.id===q.client?'selected':''}>${c.name}</option>`).join("");
+    document.getElementById('q_date').value=q.date;document.getElementById('q_status').value=q.status;
+    document.getElementById('q_tax').value=q.tax;document.getElementById('q_disc').value=q.disc;document.getElementById('q_dep').value=q.dep;
+    document.getElementById('q_notes').value=q.notes||"";
+    document.getElementById('items').innerHTML="";
+    q.items.forEach(i=>Items.addRow(i));
+    this.show('edit');},
+  collect(){return {client:+document.getElementById('q_client').value,date:document.getElementById('q_date').value,
+    status:document.getElementById('q_status').value,tax:+document.getElementById('q_tax').value||0,
+    disc:+document.getElementById('q_disc').value||0,dep:+document.getElementById('q_dep').value||0,
+    notes:document.getElementById('q_notes').value,items:Items.read().filter(i=>i.d)}},
+  saveQuote(back){const q=this.collect();
+    if(!q.items.length){alert("Add at least one line item");return}
+    if(this.editing){Object.assign(DB.quotes.find(x=>x.id===this.editing),q)}
+    else{DB.seq++;DB.quotes.push({id:DB.seq,...q})}
+    LS.save(DB);if(back)this.show('quotes');},
+  preview(){this.saveQuote(false);this.printQuote(this.editing||DB.seq)},
+  printQuote(id){const q=DB.quotes.find(x=>x.id===id);const s=DB.settings;const c=clientById(q.client);
+    const tot=this.total(q);const dep=tot*(q.dep||0)/100;
+    document.getElementById('printArea').innerHTML=`
+      <div class="doc-head">
+        <div><h2>${s.name||"My Business"}</h2>
+          <div class="doc-meta">${s.owner||""}<br>${s.phone||""}<br>${s.email||""}</div></div>
+        <div style="text-align:right"><div class="tag">Quote</div>
+          <div class="doc-meta"><b>#${id}</b><br>${q.date}<br>Status: ${q.status.toUpperCase()}</div></div>
+      </div>
+      <div class="doc-meta" style="text-align:right"><b>Prepared for</b><br>${c.name}<br>${c.addr||""}<br>${c.phone||""}</div>
+      <table class="doc"><thead><tr><th>Description</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead>
+      <tbody>${q.items.map(i=>`<tr><td>${i.d}</td><td>${i.q}</td><td>${fmt(i.p)}</td><td>${fmt(i.q*i.p)}</td></tr>`).join("")}</tbody></table>
+      <div class="doc-totals">
+        <div><span>Subtotal</span><span>${fmt(q.items.reduce((a,i)=>a+i.q*i.p,0))}</span></div>
+        ${q.disc?`<div><span>Discount</span><span>−${fmt(q.disc)}</span></div>`:""}
+        ${q.tax?`<div><span>Tax (${q.tax}%)</span><span>${fmt((tot-(q.items.reduce((a,i)=>a+i.q*i.p,0))-q.disc))}</span></div>`:""}
+        <div class="grand"><span>Total</span><span>${fmt(tot)}</span></div>
+        <div><span>Deposit due (${q.dep||0}%)</span><span>${fmt(dep)}</span></div>
+      </div>
+      <div class="doc-notes">${q.notes||""}${q.notes?"<br>":""}
+      Payment: ${s.pay||""}. Thank you for your business!</div>`;
+    window.print();},
+  renderClients(){
+    document.getElementById('clientRows').innerHTML=DB.clients.map(c=>
+      `<tr><td><b>${c.name}</b></td><td>${c.phone||""}</td><td>${c.email||""}</td><td>${c.addr||""}</td>
+      <td><button class="btn danger sm" onclick="UI.delClient(${c.id})">✕</button></td></tr>`).join("");},
+  newClient(){const n=prompt("Client name?");if(!n)return;
+    const p=prompt("Phone?");const e=prompt("Email?");const a=prompt("Address?");
+    DB.clients.push({id:Date.now(),name:n,phone:p||"",email:e||"",addr:a||""});LS.save(DB);this.renderClients();},
+  delClient(id){if(!confirm("Delete this client?"))return;DB.clients=DB.clients.filter(c=>c.id!==id);LS.save(DB);this.renderClients()},
+  saveSettings(){['name','owner','phone','email','pay'].forEach(k=>DB.settings[k]=document.getElementById('s_'+k).value);LS.save(DB);alert("Saved — this appears on your documents.")}
+};
+document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>UI.show(b.dataset.panel));
+UI.show('dash');
+</script>
+</body>
+</html>
